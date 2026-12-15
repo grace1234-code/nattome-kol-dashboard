@@ -79,6 +79,10 @@ a { color: var(--pink-ink); }
 .bar > i { display: block; height: 100%; border-radius: 999px; background: linear-gradient(90deg, var(--pink), var(--pink-2)); transition: width 0.4s ease; }
 .side-widget p.small { margin: 10px 0 0; font-size: 13px; font-weight: 600; color: var(--muted); }
 .logout { margin-top: 12px; }
+.sync-label { margin: 18px 0 4px; }
+.sync-time { margin: 0; font-size: 15px; font-weight: 700; color: var(--navy); font-variant-numeric: tabular-nums; }
+.sync-time span { font-size: 11px; font-weight: 600; color: var(--faint); }
+.sync-pill { display: inline-block; margin: -14px 0 26px; padding: 7px 16px; border-radius: 999px; background: rgba(255,255,255,0.8); font-size: 13px; font-weight: 600; color: var(--muted); box-shadow: 0 2px 8px -3px rgba(54,78,130,0.15); }
 
 .main { padding: 44px 56px 64px; min-width: 0; }
 .page-title { font-size: 44px; line-height: 1.1; font-weight: 800; letter-spacing: -0.03em; color: var(--navy); margin: 0 0 12px; }

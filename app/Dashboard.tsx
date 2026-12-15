@@ -16,6 +16,19 @@ function fmtFollowers(n: number): string {
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}K` : String(n);
 }
 
+const LAST_SYNC = process.env.LAST_SYNC ?? "";
+
+function fmtSync(iso: string): string {
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return "—";
+  const parts = new Intl.DateTimeFormat("en-CA", {
+    timeZone: "Asia/Kuala_Lumpur", year: "numeric", month: "2-digit", day: "2-digit",
+    hour: "2-digit", minute: "2-digit", hour12: false,
+  }).formatToParts(d);
+  const g = (t: string) => parts.find((p) => p.type === t)?.value ?? "";
+  return `${g("year")}-${g("month")}-${g("day")} ${g("hour")}:${g("minute")}`;
+}
+
 function safeUrl(u: string): string | null {
   return /^https?:\/\//.test(u) ? u : null;
 }
@@ -122,6 +135,8 @@ export default function Dashboard({ rows: initial, canSave }: { rows: KolWithSta
           <p className="eyebrow">最新一批进度</p>
           <div className="bar"><i style={{ width: latestRows.length ? `${(latestDone / latestRows.length) * 100}%` : "0%" }} /></div>
           <p className="small">{latestRows.length ? `${latestDone} / ${latestRows.length} 已联系` : "等待第一批 KOL"}</p>
+          <p className="eyebrow sync-label">上次同步</p>
+          <p className="sync-time">{fmtSync(LAST_SYNC)} <span>MYT</span></p>
           <form method="post" action="/api/logout" className="logout">
             <button className="btn small" type="submit">登出</button>
           </form>
@@ -136,6 +151,7 @@ export default function Dashboard({ rows: initial, canSave }: { rows: KolWithSta
               目前累计 <b>{stats.total}</b> 位 KOL，其中 10K–50K 有 <b>{stats.small}</b> 位、50K–100K 有 <b>{stats.big}</b> 位，已合作 <b>{byStatus["已合作"]}</b> 位。
               {latest ? <> 最近一批加入于 <b>{latest}</b>。</> : " 第一批会在周一自动加入。"}
             </p>
+            <p className="sync-pill">🔄 上次同步：{fmtSync(LAST_SYNC)}（马来西亚时间）</p>
             {errors}
             <div className="stats">
               <Stat accent label="累计 KOL" value={stats.total} sub="每周一新增 5 位" />
