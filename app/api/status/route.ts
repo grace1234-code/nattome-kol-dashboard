@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { STATUSES } from "@/lib/types";
 import { setStatus } from "@/lib/redis";
-import kols from "@/data/kols.json";
+import { allKols } from "@/lib/kols";
 
 export async function POST(req: Request) {
   const body = await req.json().catch(() => null);
@@ -11,7 +11,7 @@ export async function POST(req: Request) {
   if (!(STATUSES as readonly string[]).includes(status)) {
     return NextResponse.json({ error: "状态不正确" }, { status: 400 });
   }
-  if (!(kols as { handle: string }[]).some((k) => k.handle === handle)) {
+  if (!(await allKols()).some((k) => k.handle === handle)) {
     return NextResponse.json({ error: "找不到这个 KOL" }, { status: 404 });
   }
 

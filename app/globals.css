@@ -201,3 +201,9 @@ a { color: var(--pink-ink); }
   .select { flex: 1 1 auto; }
   .chip { padding: 9px 18px; font-size: 14px; }
 }
+
+.json-example { background: rgba(29,47,85,0.05); border-radius: 14px; padding: 14px 18px; font-size: 13px; line-height: 1.6; overflow-x: auto; color: var(--navy); margin: 8px 0; }
+.import-box { width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 13px; line-height: 1.6; color: var(--navy); background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; resize: vertical; outline: none; }
+.import-box:focus { border-color: var(--pink-2); box-shadow: 0 0 0 3px var(--pink-soft); }
+.import-ok { color: var(--green-ink); font-size: 14px; font-weight: 600; }
+.btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }

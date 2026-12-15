@@ -3,11 +3,12 @@
 import { useEffect, useMemo, useState } from "react";
 import { STATUSES, type KolWithStatus, type Status } from "@/lib/types";
 
-type View = "overview" | "list" | "pipeline" | "notes";
+type View = "overview" | "list" | "pipeline" | "find" | "notes";
 const VIEWS: { id: View; icon: string; label: string }[] = [
   { id: "overview", icon: "🏠", label: "总览" },
   { id: "list", icon: "✨", label: "KOL 名单" },
   { id: "pipeline", icon: "🤝", label: "合作进度" },
+  { id: "find", icon: "🔎", label: "搜 KOL" },
   { id: "notes", icon: "📖", label: "使用说明" },
 ];
 
@@ -15,8 +16,6 @@ function fmtFollowers(n: number): string {
   if (!Number.isFinite(n) || n <= 0) return "—";
   return n >= 1000 ? `${(n / 1000).toFixed(n >= 100000 ? 0 : 1)}K` : String(n);
 }
-
-const LAST_SYNC = process.env.LAST_SYNC ?? "";
 
 function fmtSync(iso: string): string {
   const d = new Date(iso);
@@ -33,7 +32,8 @@ function safeUrl(u: string): string | null {
   return /^https?:\/\//.test(u) ? u : null;
 }
 
-export default function Dashboard({ rows: initial, canSave }: { rows: KolWithStatus[]; canSave: boolean }) {
+export default function Dashboard({ rows: initial, canSave, lastSync }: { rows: KolWithStatus[]; canSave: boolean; lastSync: string }) {
+  const LAST_SYNC = lastSync;
   const [rows, setRows] = useState(initial);
   const [view, setView] = useState<View>("overview");
   const [tier, setTier] = useState("");
@@ -45,8 +45,13 @@ export default function Dashboard({ rows: initial, canSave }: { rows: KolWithSta
 
   // Keep the open page in the URL so a copied link opens the same page.
   useEffect(() => {
-    const h = window.location.hash.slice(1) as View;
-    if (VIEWS.some((v) => v.id === h)) setView(h);
+    const sync = () => {
+      const h = window.location.hash.slice(1) as View;
+      if (VIEWS.some((v) => v.id === h)) setView(h);
+    };
+    sync();
+    window.addEventListener("hashchange", sync);
+    return () => window.removeEventListener("hashchange", sync);
   }, []);
   function go(v: View) {
     setView(v);
@@ -227,6 +232,8 @@ export default function Dashboard({ rows: initial, canSave }: { rows: KolWithSta
           </>
         )}
 
+        {view === "find" && <FindView handles={rows.map((r) => r.handle)} />}
+
         {view === "notes" && (
           <>
             <h1 className="page-title">使用说明</h1>
@@ -320,5 +327,92 @@ function KolCard({ r, canSave, onStatus }: { r: KolWithStatus; canSave: boolean;
         <button className="btn primary" onClick={copyContact}>{copied ? "已复制 ✓" : "复制联系方式"}</button>
       </div>
     </article>
+  );
+}
+
+function FindView({ handles }: { handles: string[] }) {
+  const [text, setText] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [result, setResult] = useState<{ ok: boolean; msg: string; skipped?: string[] } | null>(null);
+  const skipList = handles.length ? handles.join("、") : "（目前没有）";
+
+  async function doImport() {
+    setResult(null);
+    let parsed: unknown;
+    try {
+      const start = text.indexOf("[");
+      const end = text.lastIndexOf("]");
+      parsed = JSON.parse(start >= 0 && end > start ? text.slice(start, end + 1) : text);
+    } catch {
+      setResult({ ok: false, msg: "看不懂这段内容：请贴 [ 开头、] 结尾的整段。" });
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch("/api/import", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(parsed) });
+      const body = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(body.error || "导入失败");
+      const added: string[] = body.added ?? [];
+      setResult({ ok: added.length > 0, msg: added.length ? `已导入 ${added.length} 位：${added.map((h) => "@" + h).join("、")}。页面会自动刷新。` : "没有导入新的 KOL。", skipped: body.skipped });
+      if (added.length) { setText(""); setTimeout(() => window.location.reload(), 2500); }
+    } catch (e) {
+      setResult({ ok: false, msg: (e as Error).message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <>
+      <h1 className="page-title">搜 KOL</h1>
+      <p className="page-lede">在这页打开 Chrome 的 Claude 侧边栏，输入 <b>照这页做</b>，它会去 Instagram 找 5 位新的 KOL，再回来这页导入。</p>
+
+      <div className="card notes" id="claude-instructions">
+        <h3>给 Claude 的指示</h3>
+        <p>你是在帮 Atomic 找 Instagram 团购 KOL（产品：Nattome 护胃营养餐，RM138–300+）。请按顺序做：</p>
+        <h3>1. 去 Instagram 找 5 位新的 KOL</h3>
+        <p>开一个新分页打开 https://www.instagram.com ，搜索“团购”“开团”“马来西亚团购”“新加坡团购”“#大马宝妈”等关键字和 hashtag，点进账号看粉丝数、简介和最近几篇贴文。</p>
+        <p>条件（全部符合才算）：用中文（华文）发内容；在马来西亚或新加坡；有在做团购 / 开团 / group buy（贴文有开团、简介有团购群或下单链接等）；粉丝 10K–100K；适合健康、食品、家庭类产品（宝妈、家常料理、美食、养生、生活类）；互动率越高越好。</p>
+        <p>慢慢来，每个账号之间停几秒，总共看不超过 50 个账号。不要关注、点赞、留言或私讯任何人。如果 Instagram 要求验证或说操作太频繁，马上停下来告诉我。</p>
+        <p><b>跳过这些已经有的账号：</b>{skipList}</p>
+        <h3>2. 回到这一页导入</h3>
+        <p>找满 5 位就停（不够就给几位算几位）。回到这个分页，把结果用下面的 JSON 格式填进下方的“导入”框，然后按“导入”按钮。看到“已导入”就完成了，最后告诉我导入了谁。</p>
+        <pre className="json-example">{`[
+  {
+    "name": "显示名称",
+    "handle": "IG 账号，不要 @",
+    "country": "MY 或 SG",
+    "followers": 23400,
+    "engagement": 3.2,
+    "niche": "例如 宝妈 · 家常料理",
+    "groupbuy": "看到的团购记录",
+    "contact": "简介里的 email / WhatsApp，没有就写 IG DM",
+    "reason": "一两句为什么适合护胃营养餐"
+  }
+]`}</pre>
+        <p>engagement = 最近 6 篇贴文平均（点赞 + 留言）÷ 粉丝 × 100。</p>
+      </div>
+
+      <h2 className="section-title" id="import">导入</h2>
+      <div className="card notes">
+        <textarea
+          className="import-box"
+          aria-label="导入 KOL（JSON）"
+          placeholder="把 [ 开头、] 结尾的结果贴在这里"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+          rows={10}
+        />
+        <div className="actions">
+          <button className="btn primary" onClick={doImport} disabled={busy || !text.trim()}>{busy ? "导入中…" : "导入"}</button>
+        </div>
+        {result && (
+          <div className={result.ok ? "import-ok" : "err"} role="status">
+            <p style={{ margin: "12px 0 0" }}>{result.msg}</p>
+            {result.skipped && result.skipped.length > 0 && <p style={{ margin: "6px 0 0" }}>没导入：{result.skipped.join("；")}</p>}
+          </div>
+        )}
+      </div>
+    </>
   );
 }

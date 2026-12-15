@@ -1,12 +1,12 @@
-import kolsData from "@/data/kols.json";
 import { getStatuses, hasDatabase } from "@/lib/redis";
-import { STATUSES, type Kol, type KolWithStatus, type Status } from "@/lib/types";
+import { allKols, lastSync } from "@/lib/kols";
+import { STATUSES, type KolWithStatus, type Status } from "@/lib/types";
 import Dashboard from "./Dashboard";
 
 export const dynamic = "force-dynamic";
 
 export default async function Page() {
-  const kols = kolsData as Kol[];
+  const kols = await allKols();
   let statuses: Record<string, string> = {};
   let dbError = false;
   try {
@@ -20,5 +20,5 @@ export default async function Page() {
     return { ...k, status: (STATUSES as readonly string[]).includes(s) ? (s as Status) : "待联系" };
   });
 
-  return <Dashboard rows={rows} canSave={hasDatabase() && !dbError} />;
+  return <Dashboard rows={rows} canSave={hasDatabase() && !dbError} lastSync={await lastSync()} />;
 }
