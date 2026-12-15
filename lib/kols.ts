@@ -16,7 +16,7 @@ export function toKol(raw: Record<string, unknown>, week: string): Kol | string 
   const handle = cleanHandle(raw.handle);
   if (!/^[A-Za-z0-9._]{1,30}$/.test(handle)) return `账号格式不对：${String(raw.handle ?? "")}`;
   const followers = Number(String(raw.followers ?? "").replace(/[, ]/g, ""));
-  if (!Number.isFinite(followers) || followers < 10000 || followers >= 100000) return `@${handle} 粉丝数不在 10K–100K：${String(raw.followers ?? "")}`;
+  if (!Number.isFinite(followers) || followers < 10000) return `@${handle} 粉丝数低于 10K：${String(raw.followers ?? "")}`;
   const country = String(raw.country ?? "").toUpperCase();
   if (country !== "MY" && country !== "SG") return `@${handle} 地区要是 MY 或 SG`;
   const er = raw.engagement == null || raw.engagement === "" ? null : Number(String(raw.engagement).replace("%", ""));
@@ -28,7 +28,7 @@ export function toKol(raw: Record<string, unknown>, week: string): Kol | string 
     ig_url: `https://www.instagram.com/${handle}/`,
     country: country as Country,
     followers: Math.round(followers),
-    tier: followers < 50000 ? "10K–50K" : "50K–100K",
+    tier: followers < 50000 ? "10K–50K" : followers < 100000 ? "50K–100K" : "100K+",
     engagement: er != null && Number.isFinite(er) ? Math.round(er * 10) / 10 : null,
     niche: text(raw.niche, 60),
     groupbuy: text(raw.groupbuy),

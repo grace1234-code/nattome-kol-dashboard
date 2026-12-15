@@ -69,6 +69,7 @@ export default function Dashboard({ rows: initial, canSave, lastSync }: { rows: 
     total: rows.length,
     small: rows.filter((r) => r.tier === "10K–50K").length,
     big: rows.filter((r) => r.tier === "50K–100K").length,
+    huge: rows.filter((r) => r.tier === "100K+").length,
     my: rows.filter((r) => r.country === "MY").length,
     sg: rows.filter((r) => r.country === "SG").length,
   };
@@ -153,7 +154,7 @@ export default function Dashboard({ rows: initial, canSave, lastSync }: { rows: 
           <>
             <h1 className="page-title">总览</h1>
             <p className="page-lede">
-              目前累计 <b>{stats.total}</b> 位 KOL，其中 10K–50K 有 <b>{stats.small}</b> 位、50K–100K 有 <b>{stats.big}</b> 位，已合作 <b>{byStatus["已合作"]}</b> 位。
+              目前累计 <b>{stats.total}</b> 位 KOL，其中 10K–50K 有 <b>{stats.small}</b> 位、50K–100K 有 <b>{stats.big}</b> 位、100K+ 有 <b>{stats.huge}</b> 位，已合作 <b>{byStatus["已合作"]}</b> 位。
               {latest ? <> 最近一批加入于 <b>{latest}</b>。</> : " 第一批会在周一自动加入。"}
             </p>
             <p className="sync-pill">🔄 上次同步：{fmtSync(LAST_SYNC)}（马来西亚时间）</p>
@@ -162,6 +163,7 @@ export default function Dashboard({ rows: initial, canSave, lastSync }: { rows: 
               <Stat accent label="累计 KOL" value={stats.total} sub="每周一新增 5 位" />
               <Stat label="10K–50K" value={stats.small} sub="小型 KOL" />
               <Stat label="50K–100K" value={stats.big} sub="中型 KOL" />
+              <Stat label="100K+" value={stats.huge} sub="大型 KOL" />
               <Stat label="马来西亚" value={stats.my} sub="MY" />
               <Stat label="新加坡" value={stats.sg} sub="SG" />
             </div>
@@ -187,7 +189,7 @@ export default function Dashboard({ rows: initial, canSave, lastSync }: { rows: 
             <p className="page-lede">每周新增的 IG 团购 KOL 都在这里。直接在卡片右上角更新联系状态，同事打开就能看到。</p>
             {errors}
             <div className="chips" role="group" aria-label="粉丝层级">
-              {[["", "全部"], ["10K–50K", "10K–50K"], ["50K–100K", "50K–100K"]].map(([v, l]) => (
+              {[["", "全部"], ["10K–50K", "10K–50K"], ["50K–100K", "50K–100K"], ["100K+", "100K+"]].map(([v, l]) => (
                 <button key={v} className={`chip${tier === v ? " on" : ""}`} onClick={() => setTier(v)}>{l}</button>
               ))}
             </div>
@@ -240,9 +242,9 @@ export default function Dashboard({ rows: initial, canSave, lastSync }: { rows: 
             <p className="page-lede">名单怎么来、数字怎么算、团队怎么一起用。</p>
             <div className="card notes">
               <h3>名单怎么来</h3>
-              <p>每周一早上自动找 5 位在马来西亚或新加坡、用中文创作、近期有开团购的 IG KOL，粉丝 10K–100K，不会重复。</p>
+              <p>每周一早上自动找 5 位在马来西亚或新加坡、用中文创作、近期有开团购的 IG KOL，粉丝 10K 以上（小型优先），不会重复。</p>
               <h3>层级</h3>
-              <p>10K–50K 为小型 KOL，50K–100K 为中型 KOL。超过 100K 或低于 10K 的不收录。</p>
+              <p>10K–50K 为小型 KOL，50K–100K 为中型 KOL，100K 以上为大型 KOL。低于 10K 的不收录。</p>
               <h3>互动率</h3>
               <p>最近贴文的平均（点赞 + 留言）÷ 粉丝数。</p>
               <h3>“待核实”是什么</h3>
@@ -286,7 +288,7 @@ function KolCard({ r, canSave, onStatus }: { r: KolWithStatus; canSave: boolean;
     <article className="card kol">
       <div className="kol-top">
         <div className="tags">
-          <span className={`tag ${r.tier === "10K–50K" ? "blue" : "pink"}`}>{r.tier}</span>
+          <span className={`tag ${r.tier === "10K–50K" ? "blue" : r.tier === "50K–100K" ? "pink" : "amber"}`}>{r.tier}</span>
           <span className="tag grey">{r.country === "MY" ? "马来西亚" : r.country === "SG" ? "新加坡" : r.country}</span>
         </div>
         <select
@@ -372,7 +374,7 @@ function FindView({ handles }: { handles: string[] }) {
         <p>你是在帮 Atomic 找 Instagram 团购 KOL（产品：Nattome 护胃营养餐，RM138–300+）。请按顺序做：</p>
         <h3>1. 去 Instagram 找 5 位新的 KOL</h3>
         <p>开一个新分页打开 https://www.instagram.com ，搜索“团购”“开团”“马来西亚团购”“新加坡团购”“#大马宝妈”等关键字和 hashtag，点进账号看粉丝数、简介和最近几篇贴文。</p>
-        <p>条件（全部符合才算）：用中文（华文）发内容；在马来西亚或新加坡；有在做团购 / 开团 / group buy（贴文有开团、简介有团购群或下单链接等）；粉丝 10K–100K；适合健康、食品、家庭类产品（宝妈、家常料理、美食、养生、生活类）；互动率越高越好。</p>
+        <p>条件（全部符合才算）：用中文（华文）发内容；在马来西亚或新加坡；有在做团购 / 开团 / group buy（贴文有开团、简介有团购群或下单链接等）；粉丝 10K 以上（10K–100K 优先，预算有限；100K 以上也可以，但每批最多 1 位）；适合健康、食品、家庭类产品（宝妈、家常料理、美食、养生、生活类）；互动率越高越好。</p>
         <p>慢慢来，每个账号之间停几秒，总共看不超过 50 个账号。不要关注、点赞、留言或私讯任何人。如果 Instagram 要求验证或说操作太频繁，马上停下来告诉我。</p>
         <p><b>跳过这些已经有的账号：</b>{skipList}</p>
         <h3>2. 回到这一页导入</h3>

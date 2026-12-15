@@ -1,5 +1,5 @@
 export type Country = "MY" | "SG";
-export type Tier = "10K–50K" | "50K–100K";
+export type Tier = "10K–50K" | "50K–100K" | "100K+";
 
 export const STATUSES = ["待联系", "已联系", "洽谈中", "已合作", "不合适"] as const;
 export type Status = (typeof STATUSES)[number];
