@@ -1,4 +1,4 @@
-# Nattome IG 团购 KOL 追踪
+# Atomic · IG 团购 KOL 追踪
 
 每周一自动加入 5 位马来西亚 / 新加坡、用中文、有开团购的 IG KOL（粉丝 10K–100K）。
 
